@@ -2,6 +2,127 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChessSynthEngine</title>
+<!--
+ ╔═══════════════════════════════════════════════════════════════════════╗
+ ║  CHESSSYNTHENGINE · THE SECRET RULEBOOK · v2.1                        ║
+ ║  Well done, you opened the source. Nobody ever does.                  ║
+ ╚═══════════════════════════════════════════════════════════════════════╝
+
+ 0. THE GOLDEN RULE
+    One game gives ONE possible piece of music. There is no dice anywhere.
+    What looks like chance (percussion hits, the noise of the reverb) is a
+    hash of the game itself: same moves, same music, every single time.
+    (Two WAV files of the same game can differ by rounding noise far below
+    what anyone can hear; notes, timing, sounds and hits are identical.)
+
+ 1. THE BOARD IS A KEYBOARD
+    Arrival file  = degree of the scale (a = tonic, b = 2nd degree ...).
+    Arrival rank  = velocity, symmetric: ranks 1 and 8 are the softest,
+                    ranks 4 and 5 the loudest.
+    Arrival file also drives a second low-pass filter, on top of each
+    piece's own: open on files d and e, closing towards a and h
+    (fixed at 50 %).
+    Rook plays one octave lower. Queen plays two layers (octave down + base).
+
+ 2. INTENSITY (0 to 100 %), computed from the game
+    50 %  capture rate   (0 at 12 % of half-moves, full at 42 %)
+    25 %  check rate     (full at 18 % of half-moves)
+    15 %  brevity        (full at 40 half-moves or fewer, zero at 120+)
+    +10 % if the game ends in mate, +10 % if the kings castled on opposite
+    sides, +5 % if somebody promoted.
+
+ 3. WHAT INTENSITY DECIDES (smooth curve centred on 50 %; 20 % and 80 % are
+    the two extremes, most of the change happens between 30 % and 70 %)
+    Tempo      : 133.33 x I - 10 BPM, kept between 20 and 130
+                 (30 % = 30 BPM, 50 % = 57 BPM, 90 % = 110 BPM).
+    Sound mix  : share of moves played as Pad / Slide / Pluck / Two notes
+                 at 20 % or less :  80 / 16 /  3 /  1
+                 at 50 %         :  22 / 46 / 14 / 18
+                 at 80 % or more :   4 / 14 / 32 / 50
+                 In between, the shares are blended along the same curve.
+                 Every sound is always present at least once.
+    Waveform   : sine, triangle, square, saw, from calm to furious.
+
+ 4. WHICH MOVE GETS WHICH SOUND
+    Every move gets an energy score: piece (pawn .55, knight .65, rook .45,
+    bishop .35, queen .30, king .05) + capture (.35 plus a bit more for a
+    big piece) + check (.25) + mate (.30) + castling (.10) + promotion (.30).
+    Moves are ranked by energy: the calmest get Pads, then Slides, then
+    Plucks, and the most charged get Two notes (start square then arrival
+    square). The cut-offs between groups come from the shares above.
+    Envelopes: Pad 1.2 s attack and long release, Slide slow bow with
+    vibrato and a glide from start file to arrival file, Pluck short with a
+    filter sweep, Two notes two short plucks. Rook plucks as a bass.
+
+ 5. THE OPENING CHOOSES THE SCALE (longest line recognised, by move order)
+    Ionian ........ Italian, Scotch, Bishop's Opening, open games, Alapin
+    Dorian ........ Ruy Lopez, Queen's Gambit and Declined, Caro-Kann,
+                    Nimzo-Indian, Catalan, Closed Sicilian, Kan/Taimanov
+    Phrygian ...... Sicilian, French Winawer, Pirc, Modern, Gruenfeld, Dutch
+    Lydian ........ English, Reti/Zukertort, King's Fianchetto, Vienna,
+                    Queen's Indian, Nimzo-Larsen, Indian defences
+    Mixolydian .... King's Pawn Game, Centre Game, Trompowsky
+    Aeolian ....... French, Petrov, Berlin, Slav
+    Pentatonic min  Philidor, Scandinavian
+    Pentatonic maj  London, Colle, Torre
+    Harmonic minor  King's Gambit, Two Knights, Najdorf, King's Indian,
+                    Benoni
+    Double harmonic minor  Danish, Latvian, Smith-Morra, Albin, Benko,
+                    Budapest, Englund, Dragon
+    Double harmonic MAJOR  Alekhine's Defence (the provocateur)
+    Whole tone .... rare openings: Grob, 1.b4, 1.a3, 1.a4, 1.h3, 1.h4, Bird,
+                    Nimzowitsch, Owen, St George, Polish, 1.Nc3 ...
+
+ 6. THE VARIATION CHOOSES THE TONE
+    The move right after the recognised opening is hashed. For each piece it
+    gives a small push on the waveform (never more than half a step from the
+    intensity choice) and a cut-off between about 1.5 and 4 kHz.
+
+ 7. SPECIAL EVENTS
+    Capture   : shimmer arpeggio, root and fifth of the chord built on the
+                capture file: root, fifth, root, fifth, root over two octaves
+                (the fifth follows the scale: a diminished chord keeps its
+                diminished fifth). It starts one octave higher than the
+                capture file.
+    Castling  : big shimmering run up the scale over two octaves, from the
+                tonic, in about 0.9 s.
+    Promotion : bass hit on the tonic, two octaves and one octave below.
+    Queen lost: tresillo: three bass tonic hits (same octaves as the
+                promotion) on slots 1, 4 and 7 of eight eighth-notes.
+    Mate      : the scale falls from two octaves up, slowing down, and lands
+                on a long tonic (about 7 s).
+
+ 8. LO-FI PERCUSSION (tick box, quiet on purpose)
+    Pawn = hi-hat, bishop and knight = kick, rook = snare, queen = ride,
+    king = tom tuned to the tonic. The probability slider keeps or drops
+    each move's hit using a hash of the game, so it is always the same hits.
+
+ 9. DRONE
+    Tonic and fifth, two octaves down by default. Defaults: triangle,
+    3 kHz cut-off, 70 % volume. It fades out a little before the end of
+    the game (not when looping).
+
+10. MIDI CHANNELS (counted from 1)
+     1 pawn      2 knight      3 white bishop   4 black bishop
+     5 rook      6 white queen 7 black queen    8 king
+     9 captures 10 not used (General MIDI drums)
+    11 castling 12 promotion and lost-queen bass hits
+    13 mate finale
+    Velocity comes from the rank, CC7 from the mixer volume, CC74 from the
+    cut-off and the column filter, CC71 from the pawn and knight resonance.
+    Glides are pitch bends of plus or minus 12 semitones. Percussion,
+    envelopes and waveforms are not exported.
+
+ EN FRANCAIS, POUR LES CURIEUX
+    Une partie = une seule musique possible, sans hasard. L'intensite
+    (prises, echecs, brievete, mat, roques opposes, promotion) regle le
+    tempo, le melange nappes / glissandos / pluck / doubles notes et les
+    formes d'onde. L'ouverture choisit la gamme, le coup qui la suit le
+    timbre des pieces. Prise : arpege tonique et quinte sur deux octaves.
+    Roque : grande montee de gamme. Promotion : basse sur la tonique.
+    Dame perdue : trois coups de basse en tresillo. Mat : descente de gamme
+    qui ralentit et se pose sur une longue tonique.
+-->
 <style>
 :root{color-scheme:dark;--bg:#0d1417;--pn:#141d22;--tx:#dfe8ea;--mu:#7e949b;--ln:#26353b;--dk:#22323a;--lt:#3a4e57;--ac:#8ed1c6;--mv:.7s}
 *{box-sizing:border-box}
@@ -57,7 +178,7 @@ details p{margin:8px 0}
 .px select{width:100%;padding:2px 4px;font-size:12px}
 #gi{color:var(--mu);font-size:13px;margin:6px 0 14px;min-height:1.4em}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-</style></head><body><header class="top"><div><h1>ChessSynthEngine</h1><p class="sub">Give sound to your chess !</p></div>
+</style></head><body><header class="top"><div><h1>ChessSynthEngine</h1><p class="sub">Ever wonder what your chess sounds like ?</p></div>
 <select id="lg" aria-label="Language"><option value="fr">FR</option><option value="en">EN</option></select></header>
 <main>
 <section><div id="bd"></div><div id="st"></div></section>
@@ -70,15 +191,14 @@ details p{margin:8px 0}
 <label><span data-i="reverb"></span><input type="range" id="rv" min="0" max="1" step=".01" value=".3"></label>
 <label class="ck"><input type="checkbox" id="pc"><span data-i="perc"></span></label>
 <label><span data-i="prob"></span> : <span id="pv">35</span> %<input type="range" id="pp" min="0" max="100" step="1" value="35"></label>
+<label class="ck"><input type="checkbox" id="lp"><span data-i="loop"></span></label>
 </div>
 <div class="bt"><button id="go"></button><button id="mid" data-i="mid"></button><button id="wav" data-i="wav"></button><button id="html" data-i="html"></button></div>
 <div id="mv"></div>
 <details open><summary data-i="n_d"></summary><div id="dm"></div><div id="rd"></div></details>
-<details><summary data-i="rules"></summary><p data-i="r1"></p><p data-i="r2"></p><p data-i="r3"></p></details>
 <div hidden>
 <select id="sc"></select><select id="rt"></select>
-<span id="tv">30</span><input type="range" id="ts" min="20" max="120" step="1" value="30">
-<input type="checkbox" id="lp">
+<span id="tv">30</span><input type="range" id="ts" min="20" max="140" step="1" value="30">
 <select id="cp"><option value="dia" selected>dia</option><option value="s2">s2</option><option value="s4">s4</option><option value="none">none</option></select>
 <input type="checkbox" id="rq" checked>
 <span id="cv">50</span><input type="range" id="cm" min="0" max="100" step="1" value="50">
@@ -89,7 +209,7 @@ details p{margin:8px 0}
 <script>
 const $=s=>document.querySelector(s),FL='abcdefgh',bd=$('#bd'),mv=$('#mv');
 const GL={k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
-const SC={ionian:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],aeolian:[0,2,3,5,7,8,10],pmin:[0,3,5,7,10],pmaj:[0,2,4,7,9],hmin:[0,2,3,5,7,8,11],dhm:[0,2,3,6,7,8,11],whole:[0,2,4,6,8,10]};
+const SC={ionian:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],phrygian:[0,1,3,5,7,8,10],lydian:[0,2,4,6,7,9,11],mixolydian:[0,2,4,5,7,9,10],aeolian:[0,2,3,5,7,8,10],pmin:[0,3,5,7,10],pmaj:[0,2,4,7,9],hmin:[0,2,3,5,7,8,11],dhm:[0,2,3,6,7,8,11],dhmaj:[0,1,4,5,7,8,11],whole:[0,2,4,6,8,10]};
 const NOTES=[['Do','Do♯','Ré','Ré♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'],['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']];
 $('#sc').innerHTML=Object.keys(SC).map(k=>'<option value="'+k+'" data-i="s_'+k+'"'+(k==='aeolian'?' selected':'')+'></option>').join('');
 $('#rt').innerHTML=NOTES[0].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
@@ -152,13 +272,16 @@ default:return L.map(o=>({ch,ty:k==='r'?'bass':'pluck',midi:n(tf)+o,vel:v,t:0,du
 const ev=m=>{const k=m.promo||m.p.t,o=ev0(m).map(e=>({pc:k,col:m.to[0],md:m.md||MX[k].m,...e})),sc=SC[$('#sc').value],L=sc.length,f=m.to[0],
 P=i=>sc[((i%L)+L)%L]+12*Math.floor(i/L),
 fifth=i=>{if(L===7)return i+4;let b=i+1;for(let j=i+1;j<=i+L;j++)if(Math.abs(P(j)-P(i)-7)<Math.abs(P(b)-P(i)-7))b=j;return b};
-if(m.cap){const j=fifth(f);[f-L,j-L,f,j,f+L].forEach((x,n)=>o.push({ch:8,pc:'x',col:f,ty:'shim',midi:note(x),vel:vel(m.to[1])*(.95-.08*n),t:0,ts:.08*n,dur:.5}))}
+if(m.cap){const j=fifth(f);[f,j,f+L,j+L,f+2*L].forEach((x,n)=>o.push({ch:8,pc:'x',col:f,ty:'shim',midi:note(x),vel:vel(m.to[1])*(.95-.08*n),t:0,ts:.08*n,dur:.5}))}
 if(m.castle)for(let j=0;j<=2*L;j++)o.push({ch:10,pc:'c',col:f,ty:'shim',midi:note(j),vel:.3+.35*j/(2*L),t:0,ts:j*.9/(2*L),dur:.4});
 if(m.promo)[-24,-12].forEach(x=>o.push({ch:11,pc:'m',col:3.5,ty:'bass',midi:note(0)+x,vel:.75,t:0,dur:2.5}));
+if(m.cap&&m.cap.t==='q'){const hb=30/+$('#ts').value;[0,3,6].forEach((sl,n)=>[-24,-12].forEach(x=>o.push({ch:11,pc:'m',col:3.5,ty:'bass',midi:note(0)+x,vel:[.8,.65,.7][n],t:0,ts:sl*hb,dur:2})))}
+if(/#/.test(m.san)){const top=2*L;let tt=0,g=3.2*.17/(Math.pow(1.17,top)-1);for(let d=top;d>=1;d--){o.push({ch:12,pc:'z',col:3.5,ty:'shim',md:'mrun',midi:note(d),vel:.55-.2*(1-d/top),t:0,ts:tt,dur:.5});tt+=g;g*=1.17}
+[0,-12].forEach(x=>o.push({ch:12,pc:'z',col:3.5,ty:'soft',md:'mend',midi:note(0)+x,vel:.8,t:0,ts:tt,dur:1,ds:7}))}
 return o};
 /* ---------- synthé ---------- */
 let S=null;
-const MX={p:{n:'Pion',m:'pluck',w:'sawtooth',f:1,v:1,a:.005,d:1.8,s:0,r:.3},n:{n:'Cavalier',m:'two',w:'triangle',f:1,v:1,a:.005,d:1.2,s:0,r:.3},b:{n:'Fou',m:'slide',w:'sine',f:1,v:1,a:.6,d:.4,s:.8,r:.7},r:{n:'Tour',m:'pluck',w:'square',f:1,v:1,a:.01,d:3.5,s:0,r:.5},q:{n:'Dame',m:'slide',w:'sawtooth',f:1,v:1,a:.9,d:.4,s:.8,r:1},k:{n:'Roi',m:'pad',w:'sawtooth',f:1,v:1,a:1.2,d:.5,s:.7,r:1.2},x:{n:'Prise',f:1,v:1,a:.005,d:1.2,s:0,r:.8},c:{n:'Roque',f:1,v:.8,a:.005,d:1,s:0,r:.8},m:{n:'Promotion',f:1,v:1,w:'triangle',a:.01,d:3.5,s:0,r:.6}};
+const MX={p:{n:'Pion',m:'pluck',w:'sawtooth',f:1,v:1,a:.005,d:1.8,s:0,r:.3},n:{n:'Cavalier',m:'two',w:'triangle',f:1,v:1,a:.005,d:1.2,s:0,r:.3},b:{n:'Fou',m:'slide',w:'sine',f:1,v:1,a:.6,d:.4,s:.8,r:.7},r:{n:'Tour',m:'pluck',w:'square',f:1,v:1,a:.01,d:3.5,s:0,r:.5},q:{n:'Dame',m:'slide',w:'sawtooth',f:1,v:1,a:.9,d:.4,s:.8,r:1},k:{n:'Roi',m:'pad',w:'sawtooth',f:1,v:1,a:1.2,d:.5,s:.7,r:1.2},x:{n:'Prise',f:1,v:1,a:.005,d:1.2,s:0,r:.8},c:{n:'Roque',f:1,v:.8,a:.005,d:1,s:0,r:.8},m:{n:'Promotion',f:1,v:1,w:'triangle',a:.01,d:3.5,s:0,r:.6},z:{n:'Mate',f:1,v:1,w:'triangle',a:.4,d:1,s:.8,r:3}};
 let LG='fr';
 const TX={
 scale:['Gamme','Scale'],root:['Tonique','Root'],tempo:['Tempo','Tempo'],loop:['Boucle aller-retour','Ping-pong loop'],
@@ -169,15 +292,11 @@ perc:['Percussion lo-fi','Lo-fi percussion'],prob:['Probabilité des frappes','H
 go:['Écouter','Play'],stopb:['Arrêter','Stop'],mid:['Exporter MIDI','Export MIDI'],wav:['Exporter WAV','Export WAV'],
 html:['Exporter l’HTML partageable','Export shareable HTML'],mixer:['Mixeur','Mixer'],adsr:['Afficher les ADSR','Show ADSRs'],
 hint:['Mode, forme d’onde et ADSR valent pour les prochaines notes ; volume et Cut agissent en direct.','Mode, waveform and ADSR apply to the next notes; volume and Cut act live.'],
-rules:['Règles de cette version','Rules of this version'],
-r1:['Le générateur n’a pas de réglages de jeu : tout est déduit de la partie, et la même partie donne toujours exactement le même morceau. Intensité : calculée à partir des prises, des échecs, de la longueur, du mat, des roques opposés et des promotions. Elle règle le tempo (lent vers rapide), le mélange des sons (nappes, glissandos, pluck, doubles notes) et les formes d’onde (sinus vers dent de scie).','The generator has no playing settings: everything is derived from the game, and the same game always gives exactly the same piece. Intensity is computed from captures, checks, length, mate, opposite-side castling and promotions. It sets the tempo (slow to fast), the mix of sounds (pads, slides, plucks, double notes) and the waveforms (sine to saw).'],
-r2:['Gamme : choisie par l’ouverture reconnue (Ruy Lopez en dorien, Sicilienne en phrygien, Gambit du Roi en mineur harmonique, ouvertures rares en gamme par tons). Timbre de chaque pièce (forme d’onde et cutoff) : choisi par le coup qui suit l’ouverture, la variante.','Scale: chosen by the recognised opening (Ruy Lopez in Dorian, Sicilian in Phrygian, King’s Gambit in harmonic minor, rare openings in whole tone). Each piece’s tone (waveform and cutoff): chosen by the move that follows the opening, the variation.'],
-r3:['Colonne d’arrivée = degré de la gamme ; rangée = vélocité (symétrique). Prise : arpège shimmer tonique et quinte de l’accord de la case, sur deux octaves. Roque : grande montée de gamme sur deux octaves. Promotion : coup de basse sur la tonique (octaves -2 et -1). Percussion lo-fi : pion charleston, fou et cavalier grosse caisse, tour caisse claire, dame ride, roi tom ; la probabilité décide, de façon fixe pour chaque partie, quels coups frappent.','Arrival file = scale degree; rank = velocity (symmetric). Capture: shimmer arpeggio of the chord’s root and fifth over two octaves. Castling: big scale run over two octaves. Promotion: bass hit on the root (octaves -2 and -1). Lo-fi percussion: pawn hi-hat, bishop and knight kick, rook snare, queen ride, king tom; the probability decides, in a fixed way for each game, which moves hit.'],
 intens:['Intensité','Intensity'],opening:['Ouverture','Opening'],variant:['Variante','Variation'],
-n_p:['Pion','Pawn'],n_n:['Cavalier','Knight'],n_b:['Fou','Bishop'],n_r:['Tour','Rook'],n_q:['Dame','Queen'],n_k:['Roi','King'],n_x:['Prise','Capture'],n_c:['Roque','Castling'],n_m:['Promotion','Promotion'],n_d:['Bourdon','Drone'],
+n_p:['Pion','Pawn'],n_n:['Cavalier','Knight'],n_b:['Fou','Bishop'],n_r:['Tour','Rook'],n_q:['Dame','Queen'],n_k:['Roi','King'],n_x:['Prise','Capture'],n_c:['Roque','Castling'],n_m:['Promotion','Promotion'],n_z:['Mat','Checkmate'],n_d:['Bourdon','Drone'],
 w_sine:['Sinus','Sine'],w_square:['Carré','Square'],w_triangle:['Triangle','Triangle'],w_sawtooth:['Dent de scie','Saw'],
 m_pluck:['Pluck','Pluck'],m_slide:['Glissando','Slide'],m_two:['Deux notes','Two notes'],m_pad:['Nappe','Pad'],
-s_ionian:['Ionien','Ionian'],s_dorian:['Dorien','Dorian'],s_phrygian:['Phrygien','Phrygian'],s_lydian:['Lydien','Lydian'],s_mixolydian:['Mixolydien','Mixolydian'],s_aeolian:['Éolien','Aeolian'],s_pmin:['Pentatonique mineure','Minor pentatonic'],s_pmaj:['Pentatonique majeure','Major pentatonic'],s_hmin:['Mineur harmonique','Harmonic minor'],s_dhm:['Double harmonique mineur','Double harmonic minor'],s_whole:['Gamme par tons','Whole tone'],
+s_ionian:['Ionien','Ionian'],s_dorian:['Dorien','Dorian'],s_phrygian:['Phrygien','Phrygian'],s_lydian:['Lydien','Lydian'],s_mixolydian:['Mixolydien','Mixolydian'],s_aeolian:['Éolien','Aeolian'],s_pmin:['Pentatonique mineure','Minor pentatonic'],s_pmaj:['Pentatonique majeure','Major pentatonic'],s_hmin:['Mineur harmonique','Harmonic minor'],s_dhm:['Double harmonique mineur','Double harmonic minor'],s_dhmaj:['Double harmonique majeur','Double harmonic major'],s_whole:['Gamme par tons','Whole tone'],
 pos:['Position de départ','Starting position'],cnt:['% coups — clique un coup pour démarrer de là.','% moves — click a move to start from there.'],
 err:['Coup illisible ou illégal : « % » (coup #). La partie est lue jusque-là.','Unreadable or illegal move: “%” (move #). The game is read up to there.'],rend:['Rendu du WAV en cours…','Rendering WAV…']};
 const tx=k=>(TX[k]||[k,k])[LG==='en'?1:0];
@@ -193,8 +312,8 @@ const ft=(q,f)=>{const[lo,hi,c]=RG[q];return Math.max(lo,c*(Math.exp(f*Math.log(
 const geo=M=>{const x1=X0+W[0]*tf('a',M.a),x2=x1+W[1]*tf('d',M.d),x3=x2+W[2];return{x1,x2,x3,x4:x3+W[3]*tf('r',M.r),ys:YB-M.s*(YB-YT)}};
 const hz=c=>40*Math.pow(450,c),khz=h=>h>=1000?(h/1000).toFixed(1)+' kHz':Math.round(h)+' Hz';
 const WV=['sine','square','triangle','sawtooth'],MD=['pluck','slide','two','pad'];
-const MA={pluck:{a:.005,d:1.5,s:0,r:.3},slide:{a:.6,d:.4,s:.8,r:.7},two:{a:.005,d:1.2,s:0,r:.3},pad:{a:1.2,d:.5,s:.7,r:1.2}};
-const DRN={w:'sine',o:0,v:.25,f:1};
+const MA={pluck:{a:.005,d:1.5,s:0,r:.3},slide:{a:.6,d:.4,s:.8,r:.7},two:{a:.005,d:1.2,s:0,r:.3},pad:{a:1.2,d:.5,s:.7,r:1.2},mrun:{a:.005,d:1.2,s:0,r:.8},mend:{a:.35,d:1.5,s:.85,r:3.5}};
+const DRN={w:'triangle',o:0,v:.7,f:.7067};
 const PS=JSON.parse($('#preset').textContent||'null');
 if(PS){for(const k in PS.MX)Object.assign(MX[k],PS.MX[k]);Object.assign(DRN,PS.DRN);LG=PS.lang||LG}
 const opt=(a,p,v)=>a.map(x=>'<option value="'+x+'" data-i="'+p+x+'"'+(x==v?' selected':'')+'></option>').join('');
@@ -214,7 +333,7 @@ mxEl.append(box)});
 box.innerHTML='<div class="ph"><label class="ck" style="color:var(--tx)"><input type="checkbox" id="dr" checked><span data-i="n_d"></span></label></div><div class="sel"><select class="wv">'+opt(WV,'w_',DRN.w)+'</select><select class="oc">'+[-2,-1,0,1].map(o=>'<option value="'+o+'"'+(o===DRN.o?' selected':'')+'>'+(o>0?'+':'')+o+' oct</option>').join('')+'</select></div>'+slid('vl','Vol',1,.01,DRN.v)+slid('ct','Cut',1,.005,DRN.f);
 const q=x=>box.querySelector(x);
 q('.wv').onchange=e=>{DRN.w=e.target.value;setDrone()};q('.oc').onchange=e=>{DRN.o=+e.target.value;setDrone()};
-q('.vl').oninput=e=>{DRN.v=+e.target.value;if(S&&S.dv)S.dv.gain.setTargetAtTime(DRN.v*.2,S.A.currentTime,.05);rdt(tx('n_d')+' — Vol '+Math.round(DRN.v*100)+' %')};
+q('.vl').oninput=e=>{DRN.v=+e.target.value;if(S&&S.dv)S.dv.gain.setTargetAtTime(DRN.v*.07,S.A.currentTime,.05);rdt(tx('n_d')+' — Vol '+Math.round(DRN.v*100)+' %')};
 q('.ct').oninput=e=>{DRN.f=+e.target.value;const h=hz(DRN.f);if(S&&S.df)S.df.frequency.setTargetAtTime(h,S.A.currentTime,.05);rdt(tx('n_d')+' — Cut '+khz(h))};
 $('#dm').append(box)}
 /* diagrammes ADSR */
@@ -242,7 +361,7 @@ const colHz=c=>18000*Math.pow(300/18000,+$('#cm').value/100*cl((Math.abs(c-3.5)-
 function fx(){if(!S)return;const d=+$('#dw').value,r=+$('#rv').value,t=S.A.currentTime,u=(g,v)=>g.gain.setTargetAtTime(v,t,.03);
 u(S.dDry,1-d);u(S.dWet,d);u(S.rDry,1-r);u(S.rWet,r*1.5)}
 function setDrone(){if(S&&S.dos){const n=S.A.currentTime,b=60+ +$('#rt').value+12*DRN.o;S.dos.forEach((o,i)=>{o.type=DRN.w;o.frequency.setTargetAtTime(mf(b+[-24,-17][i]),n,.05)})}}
-function voice(e,t0){const A=S.A,P=MX[e.pc],W=P.w,M=e.ty==='bass'?{a:.01,d:3.5,s:0,r:.5}:MA[e.md]||P,d=e.dur*S.B,f0=mf(e.midi),f1=mf(e.to??e.midi),v=e.vel,g=A.createGain(),f=A.createBiquadFilter(),xs=[],G=g.gain;
+function voice(e,t0){const A=S.A,P=MX[e.pc],W=P.w,M=e.ty==='bass'?{a:.01,d:3.5,s:0,r:.5}:MA[e.md]||P,d=e.ds!=null?e.ds:e.dur*S.B,f0=mf(e.midi),f1=mf(e.to??e.midi),v=e.vel,g=A.createGain(),f=A.createBiquadFilter(),xs=[],G=g.gain;
 f.type='lowpass';f.connect(g);
 const cf=A.createBiquadFilter();cf.type='lowpass';cf.Q.value=.5;cf.frequency.value=colHz(e.col);S.cfs.push([cf,e.col]);g.connect(cf);cf.connect(S.pf[e.pc]);
 const osc=(ty,det=0,mu=1)=>{const o=A.createOscillator();o.type=ty;o.frequency.setValueAtTime(f0*mu,t0);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1*mu,t0+d*.5);o.detune.value=det;o.connect(f);xs.push(o)};
@@ -291,9 +410,10 @@ dr.gain.value=4;po.gain.value=.25;dlp.type='lowpass';dlp.frequency.value=9000;ws
 const t0=A.currentTime+.4,sx=S={A,B,t0,s,k:-1,cur:'',pn:0,cfs:[],ps:[],pg,pf,dDry,dWet,rDry,rWet,dr,nb};
 fx();
 if($('#dr').checked){const b=60+ +$('#rt').value+12*DRN.o,dg=A.createGain(),dv=A.createGain(),df=A.createBiquadFilter();
-df.type='lowpass';df.frequency.value=hz(DRN.f);dg.gain.value=0;dg.gain.setValueAtTime(0,t0);dg.gain.linearRampToValueAtTime(1,t0+5);dv.gain.value=DRN.v*.2;
+df.type='lowpass';df.frequency.value=hz(DRN.f);dg.gain.value=0;dg.gain.setValueAtTime(0,t0);dg.gain.linearRampToValueAtTime(1,t0+5);dv.gain.value=DRN.v*.07;
 df.connect(dg);dg.connect(dv);dv.connect(dS);sx.dv=dv;sx.df=df;
-sx.dos=[-24,-17].map(x=>{const o=A.createOscillator();o.type=DRN.w;o.frequency.value=mf(b+x);o.connect(df);o.start();return o})}
+sx.dos=[-24,-17].map(x=>{const o=A.createOscillator();o.type=DRN.w;o.frequency.value=mf(b+x);o.connect(df);o.start();return o});
+if(!$('#lp').checked){const e0=t0+(moves.length-s)*B,f0=Math.max(t0+5,e0-2*B);dg.gain.setValueAtTime(1,f0);dg.gain.linearRampToValueAtTime(0,f0+4)}}
 addPass();return sx}
 function play(s=0){stop();if(!moves.length)return;const A=new AudioContext();graph(A,s);render(s,0);setGo();S.raf=requestAnimationFrame(tick)}
 function tick(){if(!S)return;const now=S.A.currentTime,B=S.B,lp=$('#lp').checked;
@@ -301,7 +421,7 @@ let l=S.ps[S.ps.length-1],end=l.t+l.list.length*B;
 while(lp&&now>end-8){addPass();l=S.ps[S.ps.length-1];end=l.t+l.list.length*B}
 for(let p=S.ps.length-1;p>=0;p--){const q=S.ps[p],x=(now-q.t)/B;if(x>=0){const j=Math.floor(x);
 if(j<q.list.length){const key=q.id+':'+j;if(key!==S.cur){S.cur=key;const i=q.list[j];step(q.dir>0?i+1:i,q.dir>0?moves[i]:{...moves[i],fr:moves[i].to,to:moves[i].fr})}}break}}
-if(!lp&&now>end+8+1.5*Math.max(...Object.values(MX).map(m=>m.r))){stop();return}
+if(!lp&&now>end+16+1.5*Math.max(...Object.values(MX).map(m=>m.r))){stop();return}
 S.raf=requestAnimationFrame(tick)}
 function stop(){if(S){cancelAnimationFrame(S.raf);S.A.close();S=null}setGo()}
 /* exports */
@@ -310,7 +430,7 @@ function encWav(buf){const n=buf.length,d=new DataView(new ArrayBuffer(44+n*4)),
 w(0,'RIFF');d.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,buf.sampleRate,true);d.setUint32(28,buf.sampleRate*4,true);d.setUint16(32,4,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,n*4,true);
 const L=buf.getChannelData(0),R=buf.getChannelData(1);for(let i=0;i<n;i++){d.setInt16(44+i*4,Math.max(-1,Math.min(1,L[i]))*32767,true);d.setInt16(46+i*4,Math.max(-1,Math.min(1,R[i]))*32767,true)}return d}
 async function expWav(){stop();if(!moves.length)return;$('#msg').textContent=tx('rend');
-const B=60/+$('#ts').value,len=Math.ceil((.4+moves.length*B+1.5*Math.max(...Object.values(MX).map(m=>m.r))+9)*44100),A=new OfflineAudioContext(2,len,44100);
+const B=60/+$('#ts').value,len=Math.ceil((.4+moves.length*B+1.5*Math.max(...Object.values(MX).map(m=>m.r))+17)*44100),A=new OfflineAudioContext(2,len,44100);
 graph(A,0);S=null;const buf=await A.startRendering();save(new Blob([encWav(buf)],{type:'audio/wav'}),'chess-synth.wav');$('#msg').textContent=''}
 function expHtml(){const st={pgn:$('#pgn').value,lang:LG,v:{},DRN};
 ['dw','rv','pp','dr','pc'].forEach(i=>{const e=$('#'+i);st.v[i]=e.type==='checkbox'?e.checked:e.value});
@@ -345,7 +465,7 @@ e4 e6|French Defence|aeolian
 e4 e6 d4 d5 Nc3 Bb4|French Winawer|phrygian
 e4 c6|Caro-Kann Defence|dorian
 e4 d5|Scandinavian Defence|pmin
-e4 Nf6|Alekhine’s Defence|hmin
+e4 Nf6|Alekhine’s Defence|dhmaj
 e4 d6|Pirc Defence|phrygian
 e4 g6|Modern Defence|phrygian
 e4 Nc6|Nimzowitsch Defence|whole
@@ -395,6 +515,9 @@ c3|Saragossa Opening|whole
 Nc3|Dunst Opening|whole
 Na3|Durkin Attack|whole
 Nh3|Amar Opening|whole`.split('\n').map(l=>{const[a,b,c]=l.split('|');return{t:a.split(' '),n:b,s:c}});
+const sm=x=>x*x*(3-2*x);
+const styleMix=I=>{const t=sm(cl((I-.2)/.6)),A0=[.80,.16,.03,.01],A1=[.22,.46,.14,.18],A2=[.04,.14,.32,.50],mix=(a,b,u)=>a.map((x,i)=>x+(b[i]-x)*u);return t<.5?mix(A0,A1,t*2):mix(A1,A2,(t-.5)*2)};
+const tempoOf=I=>Math.round(Math.min(130,Math.max(20,133.33*I-10)));
 let GN={seed:0};
 function genMusic(){const n=moves.length;if(!n){GN={seed:0};$('#gi').textContent='';return}
 const sn=moves.map(m=>m.san.replace(/[+#!?]/g,'')),isChk=m=>/[+#]/.test(m.san),
@@ -406,13 +529,13 @@ let best=null;for(const o of OPN)if(o.t.length<=n&&o.t.every((x,i)=>x===sn[i])&&
 if(!best)best={t:[],n:'Irregular opening',s:'whole'};
 const L=best.t.length,vr=sn[L]||sn[L-1]||sn[0],seed=fnv(best.n+':'+vr);
 'pnbrqk'.split('').forEach((k,i)=>{const u=h32(seed+(i+1)*2654435761),v=h32(seed*31+(i+1)*40503+7);
-MX[k].w=WV[Math.min(3,Math.max(0,Math.round(I*3+(u*2-1)*.9)))];MX[k].f=.62+.26*v});
-const lp=(a,b)=>a+(b-a)*I,w0=lp(.55,.05),w1=lp(.30,.10),w2=lp(.10,.30);
+MX[k].w=WV[Math.min(3,Math.max(0,Math.round(sm(cl((I-.2)/.6))*3+(u*2-1)*.5)))];MX[k].f=.62+.26*v});
+const[w0,w1,w2]=styleMix(I);
 const E=moves.map((m,i)=>({i,e:{p:.55,n:.65,b:.35,r:.45,q:.3,k:.05}[m.promo||m.p.t]+(m.cap?.35+.02*{p:1,n:3,b:3,r:5,q:9}[m.cap.t]:0)+(isChk(m)?.25:0)+(/#/.test(m.san)?.3:0)+(m.castle?.1:0)+(m.promo?.3:0)})).sort((a,b)=>a.e-b.e||a.i-b.i);
 let c0=Math.round(w0*n),c1=Math.round((w0+w1)*n),c2=Math.round((w0+w1+w2)*n);
 if(n>=4){c0=Math.max(1,c0);c1=Math.max(c0+1,c1);c2=Math.min(n-1,Math.max(c1+1,c2))}
 E.forEach((x,r)=>{moves[x.i].md=r<c0?'pad':r<c1?'slide':r<c2?'pluck':'two'});
-const bpm=Math.round(22+36*I);$('#ts').value=bpm;$('#tv').textContent=bpm;$('#sc').value=best.s;
+const bpm=tempoOf(I);$('#ts').value=bpm;$('#tv').textContent=bpm;$('#sc').value=best.s;
 GN={seed:fnv(sn.join(' ')),I,bpm,open:best.n,scale:best.s,vr};
 $('#gi').textContent=tx('opening')+' : '+best.n+' · '+tx('scale')+' : '+tx('s_'+best.s)+' · '+tx('intens')+' : '+Math.round(I*100)+' % · '+bpm+' BPM · '+tx('variant')+' : '+vr}
 /* ---------- échiquier ---------- */
@@ -432,8 +555,8 @@ if('brq'.includes(t)){const dx=Math.sign(c-a),dy=Math.sign(d-b);let x=a+dx,y=b+d
 const vlq=n=>{const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};
 function toMidi(){const T=480,E=[],us=Math.round(6e7/+$('#ts').value),bt=60/+$('#ts').value,add=(t,o,...b)=>E.push({t,o,b});
 add(0,1,255,81,3,us>>16&255,us>>8&255,us&255);
-for(const c of[0,1,2,3,4,5,6,7,8,10,11]){const s=176|c;add(0,1,s,101,0);add(0,1,s,100,0);add(0,1,s,6,12);add(0,1,s,38,0);add(0,1,s,101,127);add(0,1,s,100,127);const X=MX[{8:'x',10:'c',11:'m'}[c]||'pnbbrqqk'[c]];add(0,1,s,7,Math.min(127,Math.round(X.v*100)));add(0,1,s,74,Math.round(X.f*127))}
-moves.forEach((m,i)=>ev(m).forEach(e=>{const a=Math.round((i+e.t+(e.ts||0)/bt)*T),d=Math.round(e.dur*T),c=e.ch,vl=Math.max(1,Math.round(e.vel*127));
+for(const c of[0,1,2,3,4,5,6,7,8,10,11,12]){const s=176|c;add(0,1,s,101,0);add(0,1,s,100,0);add(0,1,s,6,12);add(0,1,s,38,0);add(0,1,s,101,127);add(0,1,s,100,127);const X=MX[{8:'x',10:'c',11:'m',12:'z'}[c]||'pnbbrqqk'[c]];add(0,1,s,7,Math.min(127,Math.round(X.v*100)));add(0,1,s,74,Math.round(X.f*127))}
+moves.forEach((m,i)=>ev(m).forEach(e=>{const a=Math.round((i+e.t+(e.ts||0)/bt)*T),d=Math.round((e.ds!=null?e.ds/bt:e.dur)*T),c=e.ch,vl=Math.max(1,Math.round(e.vel*127));
 {const dd=cl((Math.abs(e.col-3.5)-.5)/3);add(a,1,176|c,74,Math.max(0,Math.round(127*MX[e.pc].f*(1-+$('#cm').value/100*dd)*(e.h!==undefined?(40+e.h*87)/127:1))));if(e.h!==undefined)add(a,1,176|c,71,20+Math.round(e.h*80))}
 if(e.to!==undefined&&e.to!==e.midi){for(let s=0;s<=8;s++){const v=Math.max(0,Math.min(16383,8192+Math.round((e.to-e.midi)/12*8191*s/8)));add(a+Math.round(d*.5*s/8),1,224|c,v&127,v>>7)}add(a+d,0,224|c,0,64)}
 add(a,2,144|c,e.midi,vl);add(a+d,0,128|c,e.midi,0)}));
