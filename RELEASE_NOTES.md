@@ -10,6 +10,7 @@ Only the way the intensity number is computed changed. What the number controls 
 - **Material imbalance**: the gap in material and mismatched piece types after move 10.
 - **King safety and exposure**: pawn shield, attacks on the king zone, king stuck in the centre late in the game, advanced king.
 - **Bonuses**: opposite-side castling and checkmate.
+- **Scale**: a final gain (`IG` in the source) is calibrated so that the Immortal Game (Anderssen vs Kieseritzky, 1851) lands at 95 %. The Opera Game is about 94 %, a typical modern grandmaster game 20 to 40 %.
 
 ### New
 - **Low-pass** (cut-off only) in the effects section, next to reverb and delay.

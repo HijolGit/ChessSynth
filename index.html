@@ -660,6 +660,7 @@ const tempoOf=I=>Math.round(Math.min(130,Math.max(20,133.33*I-10)));
 let GN={seed:0};
 /* ---------- intensity v2.3: objective factors, every constant is tunable here ---------- */
 const IW={open:.12,vol:.30,sac:.14,imb:.14,king:.30};            /* weights, sum = 1 */
+const IG=1.112;                                                  /* final gain: the Immortal Game (Anderssen–Kieseritzky) lands at 95 % */
 const IK={evLo:1,evHi:9,pkLo:2,pkHi:13,swLo:.05,swHi:.9,sacHi:2.5,balLo:0,balHi:3,misLo:.2,misHi:2,prLo:.5,prHi:7,kgLo:.03,kgHi:.42,
  evW:{cap:1,chk:1.5,pro:2.5},prior:{dens:.19,sw:.3,n:10},volW:[.4,.3,.3],imbW:[.6,.4],opp:.1,mate:.1};
 const PV={p:1,n:3,b:3,r:5,q:9},nz=(x,lo,hi)=>cl((x-lo)/(hi-lo));
@@ -703,7 +704,7 @@ ex.push(.65*Math.max(v.w,v.b)+.35*Math.min(v.w,v.b))}
 const wn=Math.min(8,ex.length);let pe=0,ce=0;for(let i=0;i<ex.length;i++){ce+=ex[i];if(i>=wn)ce-=ex[i-wn];if(i>=wn-1)pe=Math.max(pe,ce/wn)}
 const me=ex.reduce((a,b)=>a+b,0)/Math.max(1,ex.length),oppC=sd.w&&sd.b&&sd.w!==sd.b,mate=/#/.test(moves[n-1].san);
 const king=cl(nz(.5*me+.5*pe,K.kgLo,K.kgHi)+(oppC?K.opp:0)+(mate?K.mate:0));
-const parts={open,vol,sac:sacN,imb,king},I=cl(IW.open*open+IW.vol*vol+IW.sac*sacN+IW.imb*imb+IW.king*king);
+const parts={open,vol,sac:sacN,imb,king},I=cl(IG*(IW.open*open+IW.vol*vol+IW.sac*sacN+IW.imb*imb+IW.king*king));
 return{I,parts,raw:{dens,pk,sw,sac,nsac,bal:sb/c,mis:sm/c,king:.5*me+.5*pe}}}
 function genMusic(){const n=moves.length;if(!n){GN={seed:0};$('#gi').textContent='';return}
 const sn=moves.map(m=>m.san.replace(/[+#!?]/g,'')),isChk=m=>/[+#]/.test(m.san),
