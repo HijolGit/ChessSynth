@@ -1,4 +1,37 @@
-# ChessSynthEngine: release notes
+# ChessSynth: release notes
+
+## v2.3 · 30 November 2026
+
+### Changed: intensity is calculated from scratch
+Only the way the intensity number is computed changed. What the number controls (tempo, sound mix, waveforms) is untouched. The score blends six objective factors, each with its own weight so they can be fine-tuned later (constants `IW` and `IK` in the source):
+- **Opening style**: the opening's aggressive / positional grade.
+- **Volatility**: checks, captures and promotions per 10 moves, the busiest 20-ply window, and material swings.
+- **Sacrifices**: material of 2 points or more given up and not recovered within 4 plies.
+- **Material imbalance**: the gap in material and mismatched piece types after move 10.
+- **King safety and exposure**: pawn shield, attacks on the king zone, king stuck in the centre late in the game, advanced king.
+- **Bonuses**: opposite-side castling and checkmate.
+
+### New
+- **Low-pass** (cut-off only) in the effects section, next to reverb and delay.
+- **Real-time controls**: drums (on/off, probability) and all effects (delay, reverb, low-pass, drone) can be changed while playing, with no stop / play.
+- **Full screen** button for the chessboard.
+- **Capture octave notes are now bells.** The two notes played one octave up on every capture (start square, then arrival square) use a bell voice (sine with two inharmonic partials, fast attack, about 2.6 s ring) instead of the piece's pluck, so they no longer blend into the piece's own sound.
+- Subtitle: "Turn any chess game into a unique soundscape !".
+- "Paste your PGN" hint under the paste box.
+
+### Changed
+- Title is now **ChessSynth**; title and subtitles are centred.
+- **English is the default language.**
+- **New defaults**: Lo-fi drums on at 90 % probability, reverb and delay at 40 %, drone in saw at 90 % volume with an 800 Hz cut-off.
+- **New interface** for panels, faders and toggles (the chessboard itself is unchanged).
+- The drone cut-off slider is finer and can be nudged with the arrow keys.
+
+### Fixed
+- **Thin black lines on the board**: the checkerboard is now drawn as crisp squares and the board size is snapped to the screen's pixel grid. Measured at several pixel ratios (1, 1.25, 1.5, 2.625, 3), no stray pixels remain. The board also no longer overflows narrow phone screens.
+- **No sound on Android**: audio is now created and unlocked inside the Play tap, uses a playback-oriented latency, resumes itself if the browser suspends it, and scheduling no longer depends on screen redraws. If the browser still blocks it, a message asks to tap Play again. Not tested on a real Android device.
+
+### Notes
+- One game still gives one piece of music: there is no randomness anywhere.
 
 ## v2.2 · 30 November 2026
 
