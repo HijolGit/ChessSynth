@@ -140,7 +140,7 @@ genMusic();mv.innerHTML='';moves.forEach((m,i)=>{const b=document.createElement(
 render(0,0);$('#st').textContent=moves.length?tx('cnt').replace('%',moves.length):''}
 /* ---------- règles de correspondance ---------- */
 const mf=m=>440*2**((m-69)/12),hs=id=>Math.abs(Math.sin(id*12.9898+1.7)*43758.5453%1);
-function note(f){const s=SC[$('#sc').value],L=s.length;return 60+ +$('#rt').value+s[f%L]+12*Math.floor(f/L)}
+function note(f){const s=SC[$('#sc').value],L=s.length;return 60+ +$('#rt').value+s[((f%L)+L)%L]+12*Math.floor(f/L)}
 const vel=r=>.3+.7*Math.min(r,7-r)/3;
 function ev0(m){const[ff,fr]=m.fr,[tf,tr]=m.to,c=m.p.c,v=vel(tr),d=Math.max(Math.abs(tf-ff),Math.abs(tr-fr)),n=note,k=m.promo||m.p.t,M=MX[k],q=k==='q',L=q?[-12,0]:[k==='r'?-12:0],
 ch={p:0,n:1,b:2,r:4,q:5,k:7}[k]+('bq'.includes(k)&&c==='b'?1:0);
@@ -149,13 +149,16 @@ case'slide':return L.map(o=>({ch,ty:q?'cello':'bow',midi:n(ff)+o,to:n(tf)+o,vel:
 case'two':return L.flatMap(o=>[{ch,ty:'pluck',midi:n(ff)+o,vel:vel(fr),t:0,dur:.5,h:.5,col:ff},{ch,ty:'pluck',midi:n(tf)+o,vel:v,t:.5,dur:1.4,h:.5}]);
 case'pad':return L.map(o=>({ch,ty:'soft',midi:n(tf)+o,vel:v*.6,t:0,dur:2.5}));
 default:return L.map(o=>({ch,ty:k==='r'?'bass':'pluck',midi:n(tf)+o,vel:v,t:0,dur:k==='r'?2.5+.3*d:1.6,h:k==='p'?hs(m.p.id):.5}))}}
-const ev=m=>{const k=m.promo||m.p.t,o=ev0(m).map(e=>({pc:k,col:m.to[0],md:m.md||MX[k].m,...e})),L=SC[$('#sc').value].length,ct=$('#cp').value,f=m.to[0];
-if(m.cap&&ct!=='none'){const C={dia:[0,2,4],s2:[0,1,4],s4:[0,3,4]}[ct];C.concat(C.map(x=>x+L)).forEach((x,i)=>o.push({ch:8,pc:'x',col:f,ty:'shim',midi:note(f+x),vel:vel(m.to[1])*(.85-.1*i),t:0,ts:.09*i,dur:.5}))}
-if(m.castle&&$('#rq').checked)for(let j=0;j<=L;j++)o.push({ch:10,pc:'c',col:f,ty:'shim',midi:note(f+j),vel:.25+.3*j/L,t:0,ts:.07*j,dur:.4});
+const ev=m=>{const k=m.promo||m.p.t,o=ev0(m).map(e=>({pc:k,col:m.to[0],md:m.md||MX[k].m,...e})),sc=SC[$('#sc').value],L=sc.length,f=m.to[0],
+P=i=>sc[((i%L)+L)%L]+12*Math.floor(i/L),
+fifth=i=>{if(L===7)return i+4;let b=i+1;for(let j=i+1;j<=i+L;j++)if(Math.abs(P(j)-P(i)-7)<Math.abs(P(b)-P(i)-7))b=j;return b};
+if(m.cap){const j=fifth(f);[f-L,j-L,f,j,f+L].forEach((x,n)=>o.push({ch:8,pc:'x',col:f,ty:'shim',midi:note(x),vel:vel(m.to[1])*(.95-.08*n),t:0,ts:.08*n,dur:.5}))}
+if(m.castle)for(let j=0;j<=2*L;j++)o.push({ch:10,pc:'c',col:f,ty:'shim',midi:note(j),vel:.3+.35*j/(2*L),t:0,ts:j*.9/(2*L),dur:.4});
+if(m.promo)[-24,-12].forEach(x=>o.push({ch:11,pc:'m',col:3.5,ty:'bass',midi:note(0)+x,vel:.75,t:0,dur:2.5}));
 return o};
 /* ---------- synthé ---------- */
 let S=null;
-const MX={p:{n:'Pion',m:'pluck',w:'sawtooth',f:1,v:1,a:.005,d:1.8,s:0,r:.3},n:{n:'Cavalier',m:'two',w:'triangle',f:1,v:1,a:.005,d:1.2,s:0,r:.3},b:{n:'Fou',m:'slide',w:'sine',f:1,v:1,a:.6,d:.4,s:.8,r:.7},r:{n:'Tour',m:'pluck',w:'square',f:1,v:1,a:.01,d:3.5,s:0,r:.5},q:{n:'Dame',m:'slide',w:'sawtooth',f:1,v:1,a:.9,d:.4,s:.8,r:1},k:{n:'Roi',m:'pad',w:'sawtooth',f:1,v:1,a:1.2,d:.5,s:.7,r:1.2},x:{n:'Prise',f:1,v:1,a:.005,d:1.2,s:0,r:.8},c:{n:'Roque',f:1,v:.8,a:.005,d:1,s:0,r:.8}};
+const MX={p:{n:'Pion',m:'pluck',w:'sawtooth',f:1,v:1,a:.005,d:1.8,s:0,r:.3},n:{n:'Cavalier',m:'two',w:'triangle',f:1,v:1,a:.005,d:1.2,s:0,r:.3},b:{n:'Fou',m:'slide',w:'sine',f:1,v:1,a:.6,d:.4,s:.8,r:.7},r:{n:'Tour',m:'pluck',w:'square',f:1,v:1,a:.01,d:3.5,s:0,r:.5},q:{n:'Dame',m:'slide',w:'sawtooth',f:1,v:1,a:.9,d:.4,s:.8,r:1},k:{n:'Roi',m:'pad',w:'sawtooth',f:1,v:1,a:1.2,d:.5,s:.7,r:1.2},x:{n:'Prise',f:1,v:1,a:.005,d:1.2,s:0,r:.8},c:{n:'Roque',f:1,v:.8,a:.005,d:1,s:0,r:.8},m:{n:'Promotion',f:1,v:1,w:'triangle',a:.01,d:3.5,s:0,r:.6}};
 let LG='fr';
 const TX={
 scale:['Gamme','Scale'],root:['Tonique','Root'],tempo:['Tempo','Tempo'],loop:['Boucle aller-retour','Ping-pong loop'],
@@ -169,9 +172,9 @@ hint:['Mode, forme d’onde et ADSR valent pour les prochaines notes ; volume et
 rules:['Règles de cette version','Rules of this version'],
 r1:['Le générateur n’a pas de réglages de jeu : tout est déduit de la partie, et la même partie donne toujours exactement le même morceau. Intensité : calculée à partir des prises, des échecs, de la longueur, du mat, des roques opposés et des promotions. Elle règle le tempo (lent vers rapide), le mélange des sons (nappes, glissandos, pluck, doubles notes) et les formes d’onde (sinus vers dent de scie).','The generator has no playing settings: everything is derived from the game, and the same game always gives exactly the same piece. Intensity is computed from captures, checks, length, mate, opposite-side castling and promotions. It sets the tempo (slow to fast), the mix of sounds (pads, slides, plucks, double notes) and the waveforms (sine to saw).'],
 r2:['Gamme : choisie par l’ouverture reconnue (Ruy Lopez en dorien, Sicilienne en phrygien, Gambit du Roi en mineur harmonique, ouvertures rares en gamme par tons). Timbre de chaque pièce (forme d’onde et cutoff) : choisi par le coup qui suit l’ouverture, la variante.','Scale: chosen by the recognised opening (Ruy Lopez in Dorian, Sicilian in Phrygian, King’s Gambit in harmonic minor, rare openings in whole tone). Each piece’s tone (waveform and cutoff): chosen by the move that follows the opening, the variation.'],
-r3:['Colonne d’arrivée = degré de la gamme ; rangée = vélocité (symétrique). Prise : arpège shimmer. Roque : traînée de gamme. Percussion lo-fi : pion charleston, fou et cavalier grosse caisse, tour caisse claire, dame ride, roi tom ; la probabilité décide, de façon fixe pour chaque partie, quels coups frappent.','Arrival file = scale degree; rank = velocity (symmetric). Capture: shimmer arpeggio. Castling: scale run. Lo-fi percussion: pawn hi-hat, bishop and knight kick, rook snare, queen ride, king tom; the probability decides, in a fixed way for each game, which moves hit.'],
+r3:['Colonne d’arrivée = degré de la gamme ; rangée = vélocité (symétrique). Prise : arpège shimmer tonique et quinte de l’accord de la case, sur deux octaves. Roque : grande montée de gamme sur deux octaves. Promotion : coup de basse sur la tonique (octaves -2 et -1). Percussion lo-fi : pion charleston, fou et cavalier grosse caisse, tour caisse claire, dame ride, roi tom ; la probabilité décide, de façon fixe pour chaque partie, quels coups frappent.','Arrival file = scale degree; rank = velocity (symmetric). Capture: shimmer arpeggio of the chord’s root and fifth over two octaves. Castling: big scale run over two octaves. Promotion: bass hit on the root (octaves -2 and -1). Lo-fi percussion: pawn hi-hat, bishop and knight kick, rook snare, queen ride, king tom; the probability decides, in a fixed way for each game, which moves hit.'],
 intens:['Intensité','Intensity'],opening:['Ouverture','Opening'],variant:['Variante','Variation'],
-n_p:['Pion','Pawn'],n_n:['Cavalier','Knight'],n_b:['Fou','Bishop'],n_r:['Tour','Rook'],n_q:['Dame','Queen'],n_k:['Roi','King'],n_x:['Prise','Capture'],n_c:['Roque','Castling'],n_d:['Bourdon','Drone'],
+n_p:['Pion','Pawn'],n_n:['Cavalier','Knight'],n_b:['Fou','Bishop'],n_r:['Tour','Rook'],n_q:['Dame','Queen'],n_k:['Roi','King'],n_x:['Prise','Capture'],n_c:['Roque','Castling'],n_m:['Promotion','Promotion'],n_d:['Bourdon','Drone'],
 w_sine:['Sinus','Sine'],w_square:['Carré','Square'],w_triangle:['Triangle','Triangle'],w_sawtooth:['Dent de scie','Saw'],
 m_pluck:['Pluck','Pluck'],m_slide:['Glissando','Slide'],m_two:['Deux notes','Two notes'],m_pad:['Nappe','Pad'],
 s_ionian:['Ionien','Ionian'],s_dorian:['Dorien','Dorian'],s_phrygian:['Phrygien','Phrygian'],s_lydian:['Lydien','Lydian'],s_mixolydian:['Mixolydien','Mixolydian'],s_aeolian:['Éolien','Aeolian'],s_pmin:['Pentatonique mineure','Minor pentatonic'],s_pmaj:['Pentatonique majeure','Major pentatonic'],s_hmin:['Mineur harmonique','Harmonic minor'],s_dhm:['Double harmonique mineur','Double harmonic minor'],s_whole:['Gamme par tons','Whole tone'],
@@ -249,7 +252,7 @@ f.frequency.setValueAtTime(c*2.2,t0);f.frequency.exponentialRampToValueAtTime(c*
 else if(e.ty==='bow'||e.ty==='cello'){const ce=e.ty==='cello';osc(W,-8);osc(W,8);
 f.frequency.value=ce?850:1500;f.Q.value=.6;
 const L=A.createOscillator(),lg=A.createGain();L.frequency.value=ce?4.6:5.3;lg.gain.value=ce?9:6;L.connect(lg);xs.forEach(o=>lg.connect(o.detune));xs.push(L);
-pk=(ce?.17:.2)*v}
+pk=(ce?.12:.14)*v}
 else if(e.ty==='bass'){osc(W);osc('sine');f.Q.value=2;f.frequency.setValueAtTime(1100,t0);f.frequency.exponentialRampToValueAtTime(130,t0+.9);pk=.55*v}
 else if(e.ty==='shim'){osc('sine',-4);osc('sine',5,2);osc('triangle',0,3);f.frequency.value=7000;pk=.09*v}
 else{osc(W,-5);osc(W,5);f.frequency.value=2000;pk=.22*v}
@@ -260,11 +263,11 @@ function drum(k,t,v){const A=S.A,g=A.createGain(),xs=[];g.connect(S.dr);
 const noise=(ty,fr,q)=>{const n=A.createBufferSource(),f=A.createBiquadFilter();n.buffer=S.nb;n.loop=true;f.type=ty;f.frequency.value=fr;f.Q.value=q||1;n.connect(f);f.connect(g);n.start(t);xs.push(n)},
 tone=(fa,fb,ty)=>{const o=A.createOscillator();o.type=ty||'sine';o.frequency.setValueAtTime(fa,t);o.frequency.exponentialRampToValueAtTime(fb,t+.12);o.connect(g);o.start(t);xs.push(o)};
 const E=(pk,dc)=>{g.gain.setValueAtTime(pk*v,t);g.gain.exponentialRampToValueAtTime(.0005,t+dc);xs.forEach(o=>o.stop(t+dc+.02))};
-if(k==='hh'){noise('highpass',7000);E(.07,.05)}
-else if(k==='kick'){tone(130,42);E(.4,.28)}
-else if(k==='snare'){noise('bandpass',1900,.8);tone(220,160,'triangle');E(.16,.16)}
-else if(k==='ride'){noise('highpass',6500);noise('bandpass',9500,2);E(.06,.7)}
-else{const fr=mf(48+ +$('#rt').value);tone(fr*1.6,fr);E(.3,.5)}}
+if(k==='hh'){noise('highpass',5500);E(.16,.06)}
+else if(k==='kick'){tone(130,42);E(.3,.28)}
+else if(k==='snare'){noise('bandpass',1900,.8);tone(220,160,'triangle');E(.32,.16)}
+else if(k==='ride'){noise('highpass',4500);noise('bandpass',7000,2);E(.1,.7)}
+else{const fr=mf(48+ +$('#rt').value);tone(fr*1.6,fr);E(.22,.5)}}
 function addPass(){const sx=S,n=moves.length,pv=sx.ps[sx.ps.length-1],dir=pv?-pv.dir:1,
 list=!pv?Array.from({length:n-sx.s},(_,j)=>sx.s+j):dir<0?Array.from({length:n},(_,j)=>n-1-j):Array.from({length:n},(_,j)=>j),
 t=pv?pv.t+pv.list.length*sx.B:sx.t0;
@@ -283,8 +286,8 @@ bus.connect(dDry);dDry.connect(dS);bus.connect(dl);dl.connect(lp);lp.connect(fb)
 dS.connect(rDry);rDry.connect(m);dS.connect(cv);cv.connect(rWet);rWet.connect(m);
 const pg={},pf={};Object.keys(MX).forEach(k=>{const x=A.createGain(),fl=A.createBiquadFilter();x.gain.value=MX[k].v;fl.type='lowpass';fl.frequency.value=hz(MX[k].f);fl.Q.value=.5;fl.connect(x);x.connect(bus);pg[k]=x;pf[k]=fl});
 const nb=A.createBuffer(1,A.sampleRate,A.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=ry()*2-1;
-const dr=A.createGain(),dlp=A.createBiquadFilter(),ws=A.createWaveShaper(),cu=new Float32Array(257);for(let i=0;i<257;i++)cu[i]=Math.round((i/128-1)*10)/10;
-dlp.type='lowpass';dlp.frequency.value=4500;ws.curve=cu;dr.connect(dlp);dlp.connect(ws);ws.connect(dS);
+const dr=A.createGain(),dlp=A.createBiquadFilter(),po=A.createGain(),ws=A.createWaveShaper(),cu=new Float32Array(257);for(let i=0;i<257;i++)cu[i]=Math.round((i/128-1)*16)/16;
+dr.gain.value=4;po.gain.value=.25;dlp.type='lowpass';dlp.frequency.value=9000;ws.curve=cu;dr.connect(ws);ws.connect(dlp);dlp.connect(po);po.connect(dS);
 const t0=A.currentTime+.4,sx=S={A,B,t0,s,k:-1,cur:'',pn:0,cfs:[],ps:[],pg,pf,dDry,dWet,rDry,rWet,dr,nb};
 fx();
 if($('#dr').checked){const b=60+ +$('#rt').value+12*DRN.o,dg=A.createGain(),dv=A.createGain(),df=A.createBiquadFilter();
@@ -429,7 +432,7 @@ if('brq'.includes(t)){const dx=Math.sign(c-a),dy=Math.sign(d-b);let x=a+dx,y=b+d
 const vlq=n=>{const b=[n&127];while(n>>=7)b.unshift((n&127)|128);return b};
 function toMidi(){const T=480,E=[],us=Math.round(6e7/+$('#ts').value),bt=60/+$('#ts').value,add=(t,o,...b)=>E.push({t,o,b});
 add(0,1,255,81,3,us>>16&255,us>>8&255,us&255);
-for(const c of[0,1,2,3,4,5,6,7,8,10]){const s=176|c;add(0,1,s,101,0);add(0,1,s,100,0);add(0,1,s,6,12);add(0,1,s,38,0);add(0,1,s,101,127);add(0,1,s,100,127);const X=MX[{8:'x',10:'c'}[c]||'pnbbrqqk'[c]];add(0,1,s,7,Math.min(127,Math.round(X.v*100)));add(0,1,s,74,Math.round(X.f*127))}
+for(const c of[0,1,2,3,4,5,6,7,8,10,11]){const s=176|c;add(0,1,s,101,0);add(0,1,s,100,0);add(0,1,s,6,12);add(0,1,s,38,0);add(0,1,s,101,127);add(0,1,s,100,127);const X=MX[{8:'x',10:'c',11:'m'}[c]||'pnbbrqqk'[c]];add(0,1,s,7,Math.min(127,Math.round(X.v*100)));add(0,1,s,74,Math.round(X.f*127))}
 moves.forEach((m,i)=>ev(m).forEach(e=>{const a=Math.round((i+e.t+(e.ts||0)/bt)*T),d=Math.round(e.dur*T),c=e.ch,vl=Math.max(1,Math.round(e.vel*127));
 {const dd=cl((Math.abs(e.col-3.5)-.5)/3);add(a,1,176|c,74,Math.max(0,Math.round(127*MX[e.pc].f*(1-+$('#cm').value/100*dd)*(e.h!==undefined?(40+e.h*87)/127:1))));if(e.h!==undefined)add(a,1,176|c,71,20+Math.round(e.h*80))}
 if(e.to!==undefined&&e.to!==e.midi){for(let s=0;s<=8;s++){const v=Math.max(0,Math.min(16383,8192+Math.round((e.to-e.midi)/12*8191*s/8)));add(a+Math.round(d*.5*s/8),1,224|c,v&127,v>>7)}add(a+d,0,224|c,0,64)}
